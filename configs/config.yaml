@@ -1,0 +1,125 @@
+# =============================================================================
+# Meta-Labeling ML Strategy Configuration
+# BBCA Stock Analysis 2018-2025
+# =============================================================================
+
+# Data paths
+paths:
+  stock_data: "stock-data-scraped"
+  macro_data: "general-info-data"
+  output: "outputs"
+
+# Date range
+date_range:
+  start: "2018-01-01"
+  end: "2025-12-31"
+
+# Release date lag assumptions (days after period end)
+release_lags:
+  inflation: 7
+  interest_rate: 0  # Use as-is (BI announcement date)
+  m0: 14
+  m1: 14
+  motorbike_sales: 14
+  loan_growth: 14
+
+# Triple Barrier Method parameters
+tbm:
+  swing:
+    vertical_barrier_days: 5  # trading days
+    profit_stop_multiplier: 1.5  # x rolling_std(20)
+    use_dynamic_barriers: true
+  position:
+    vertical_barrier_days: 21  # trading days
+    profit_target_pct: 0.05  # 5%
+    stop_loss_pct: 0.05  # 5%
+    use_dynamic_barriers: false
+
+# Feature groups for SHAP normalization
+feature_groups:
+  technical:
+    - rsi_14
+    - stoch_k_14
+    - stoch_d_14
+    - willr_14
+    - macd
+    - macd_signal
+    - macd_diff
+    - adx_14
+    - atr_14
+    - bbwidth_20
+    - natr_14
+    - sma_20
+    - sma_50
+    - sma_200
+    - sma_cross_50_200
+    - log_return
+    - pct_change_5d
+    - obv
+    - volume_sma_ratio_20
+  ihsg_benchmark:
+    - ihsg_return_1d
+    - ihsg_return_5d
+    - ihsg_return_21d
+    - ihsg_rsi_14
+    - ihsg_sma_200_distance
+    - bbca_beta_rolling_60
+  festive:
+    - is_ramadan_month
+    - is_cny_month
+    - is_xmas_newyear_period
+  macro:
+    - inflation_rate
+    - bi7drr
+    - m0
+    - m1
+    - loan_growth
+    - m0_yoy_pct
+    - m1_yoy_pct
+    - motorbike_yoy_pct
+    - bi7drr_diff
+    - inflation_diff
+    - real_rate
+
+# XGBoost parameters
+xgboost:
+  primary_model:
+    n_estimators: 100
+    max_depth: 6
+    learning_rate: 0.3
+    objective: "binary:logistic"
+    eval_metric: "logloss"
+    random_state: 42
+  meta_model:
+    n_estimators: 100
+    max_depth: 6
+    learning_rate: 0.3
+    objective: "binary:logistic"
+    eval_metric: "logloss"
+    random_state: 42
+
+# Walk-forward validation
+validation:
+  embargo_days: 21  # trading days
+  test_window_days: 63  # ~3 months of trading days
+  min_train_days: 504  # ~2 years of trading days
+
+# COVID regime dates for separate reporting
+covid_regime:
+  start: "2020-01-01"
+  end: "2020-12-31"
+
+# Experiments to run
+experiments:
+  - name: "A1"
+    features: ["technical", "ihsg_benchmark", "festive"]
+    tbm_mode: "swing"
+  - name: "A2"
+    features: ["technical", "ihsg_benchmark", "festive"]
+    tbm_mode: "position"
+  - name: "B1"
+    features: ["technical", "ihsg_benchmark", "festive", "macro"]
+    tbm_mode: "swing"
+  - name: "B2"
+    features: ["technical", "ihsg_benchmark", "festive", "macro"]
+    tbm_mode: "position"
